@@ -1,96 +1,54 @@
 # Resume Builder
 
-A modern, recruiter-focused resume builder built with React and TypeScript. It provides a structured editing workflow, live A4 preview, recruiter-readiness feedback, job-posting keyword analysis, and two PDF export formats.
+A browser-based résumé editor built with React, TypeScript and Vite. Edit a master résumé, create independent versions for job applications and preview either the designed layout or the single-column ATS document.
 
-## Features
+## Getting started
 
-- Structured editors for personal information, links, summary, highlights, experience, projects, skills, languages, and education
-- Live paginated A4 resume preview
-- Recruiter-readiness score with actionable content recommendations
-- Job-description keyword comparison for tailored resume variations
-- Selectable-text, two-column browser PDF export
-- Selectable-text, single-column ATS PDF export
-- Importable ATS PDFs with optional versioned resume data
-- Saved resume variations for different roles or companies
-- Automatic local persistence and schema migrations
-- Profile-photo upload, crop, repositioning, and keyboard controls
-- Responsive, accessible Edit and Preview workspaces
-- Bullet-aware pagination for long experience and project sections
+Use Node.js 20.19+ or 22.12+ and npm. Install from the committed npm lockfile.
 
-## ATS PDF vs. Designed PDF
-
-The **ATS PDF** uses a conventional single-column reading order and selectable text for applicant tracking systems and online applications.
-
-The **designed PDF** uses the browser's native print engine to preserve selectable text, links, colors, profile photo, and the two-column presentation. Choose **Save as PDF** in the print dialog.
-
-The ATS PDF can optionally contain an app-specific data payload. An unchanged ATS PDF exported with editable data can be imported later to restore its resume fields. Browser-printed designed PDFs, PDFs created by older versions, files modified by another PDF application, and PDFs generated elsewhere do not contain recoverable app data.
-
-## Tech Stack
-
-- React 19
-- TypeScript
-- Vite
-- Tailwind CSS 4
-- jsPDF
-- Lucide React
-
-## Getting Started
-
-### Requirements
-
-- Node.js 20 or newer
-- npm
-
-### Install and run
-
-```bash
-npm install
+```sh
+npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite, normally `http://127.0.0.1:5173` or `http://localhost:5173`.
+Open the localhost address printed by Vite. Use HTTPS when hosting the editor remotely.
 
-### Production build
-
-```bash
+```sh
+npm run typecheck
+npm test
 npm run build
 npm run preview
 ```
 
-## Usage
+The test suite covers workspace migration and recovery, photo loading, live inputs, edits across versions, content visibility, review checks, pagination, editable PDFs and international text. The GitHub Actions workflow runs tests and a production build on pushes and pull requests.
 
-1. Complete the resume sections in the editor.
-2. Open **Review** to check recruiter fundamentals and content quality.
-3. Save a variation and paste a job posting to compare recurring keywords.
-4. Use **Preview** to inspect page breaks and layout.
-5. Choose **ATS PDF** for a conventional single-column document or **Print PDF** for the designed version, then select **Save as PDF** in the browser dialog.
-6. Use **Import PDF** to restore an ATS PDF that was exported with editable data.
+## Editing and tailoring
 
-## Data and Privacy
+1. Begin with **Personal**. The initial master résumé is empty. Add contact details, a summary, roles, projects, skill groups, education, credentials and languages as relevant.
+2. Open **Versions** to create a tailored copy, switch between versions, duplicate the latest edits or compare the visible text with the master. Each version has independent content, layout, cover letter and job posting. Edits to the master do not propagate to previous copies.
+3. Drag the handles or use the arrow buttons to move entries and bullets. The eye controls hide content from the preview, readiness checks and exports. Hidden content stays in the workspace.
+4. Choose **Layout** to reorder or hide sections, set A4 or US Letter, adjust spacing, text size and color, or try a tighter fit. Classic uses two columns with independent ordering. Minimal and Compact use one. Check the page count after adjusting the layout.
+5. Use **Review** to check important fields and compare up to 18 frequent terms from a job posting. Each missing essential deducts 25 points. Writing suggestions and keyword overlap are separate. Scores are editing guidance and cannot predict hiring outcomes.
+6. On narrower screens, switch between Edit and Preview. Undo and redo keep up to 40 changes in the current browser session. Reloading clears this history.
 
-Resume data is stored in the browser's local storage. The application does not require a backend service to edit or export a resume.
+## Export formats
 
-New resumes start blank. No candidate profile, employment history, contact details, or profile photo is bundled as default resume content.
+| Action | Result |
+| --- | --- |
+| **Print PDF** | Opens the browser print dialog for the designed layout. Select Save as PDF, use the chosen paper size and disable browser headers and footers. |
+| **ATS PDF** | Downloads a selectable, single-column PDF. Use **ATS** in the preview to inspect its page breaks. Text size, spacing and paper size apply to both formats. |
+| **Files → Word** | Downloads an editable single-column DOCX using visible résumé content. Pagination depends on the word processor. |
+| **Files → Plain text** | Downloads a text version for application forms. |
+| **Cover letter** | Creates a separate PDF or Word letter with your contact header and letter body. |
 
-## Project Structure
+The ATS generator uses bundled Noto Sans fonts. A larger fallback loads on demand for additional characters including Chinese. Unsupported characters trigger an export warning. In that case, use Word or browser printing and check the result. Font licenses are in `public/`.
 
-```text
-src/
-  components/
-    editor/       Resume editing and review interfaces
-    export/       Designed and ATS PDF exports
-    import/       PDF data restoration
-    layout/       Application shell and responsive workspace
-    preview/      A4 resume rendering and measurement
-  context/        Resume state and persistence actions
-  data/           Default resume content
-  hooks/          Preview scaling, pagination, and storage hooks
-  types/          Resume and page-layout models
-  utils/          Analysis, migrations, PDF, photo, and pagination logic
-```
+## Local data, backups and privacy
 
-## Notes
+The app stores drafts in this browser for the current site. No account or backend is needed. Other devices, browser profiles and origins have separate workspaces. A browser reset can erase the workspace.
 
-- Recruiter and keyword scores are guidance, not hiring predictions.
-- Add metrics only when they are accurate and defensible.
-- Skill ratings are intentionally omitted because evidence from experience and projects is usually more useful than self-assigned proficiency scores.
+- **Files → Back up JSON** saves every version, including hidden entries, job notes and cover letters. Photos are optional. Keep this unencrypted file private. **Restore JSON** can merge copies or replace the workspace after confirmation.
+- The default **ATS PDF** export excludes editable data. The opt-in editable copy stores visible résumé fields and can include the profile image and its uncropped source, even though ATS pages omit the image. Large photo sources may be resized or replaced with the crop. Anyone with the editable PDF can retrieve those fields.
+- **Files → Restore editable PDF** imports a compatible, unchanged ATS file as a new version. Browser-printed PDFs, ordinary uploads and PDFs rewritten by another application may have no recoverable data.
+- If a write fails or another tab updates the workspace, download a backup before reloading. A warning replaces the saved indicator. Unreadable data is kept until you choose how to recover.
+- The first run migrates earlier drafts and saved variations to a single versioned workspace. When an older active variation has pending changes, its saved snapshot becomes the master and its latest edits open in the active version. The old storage keys remain available for recovery.

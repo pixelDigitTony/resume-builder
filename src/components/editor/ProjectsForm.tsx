@@ -1,3 +1,4 @@
+import { EntryControls, BulletControls } from './Arrange'
 import { Plus, Trash2 } from 'lucide-react'
 import { useResume } from '../../context/ResumeContext'
 import { Field, TextArea, TextInput } from './Field'
@@ -7,6 +8,7 @@ import { addButton, dangerButton } from './buttonStyles'
 
 export function ProjectsForm() {
   const {
+    patchResume,
     resume,
     addProject,
     removeProject,
@@ -26,11 +28,23 @@ export function ProjectsForm() {
         )}
 
         {resume.projects.map((project, projectIndex) => (
-          <div key={project.id} className={projectIndex === 0 ? '' : 'border-t border-slate-200 pt-6'}>
+          <div
+            key={project.id}
+            className={projectIndex === 0 ? '' : 'border-t border-slate-200 pt-6'}
+          >
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-slate-900">
+              <h3 className="min-w-0 break-words text-sm font-semibold text-slate-900">
                 {project.name || 'New project'}
               </h3>
+              <div className="ml-auto">
+                <EntryControls
+                  items={resume.projects}
+                  index={projectIndex}
+                  label={project.name || 'project ' + (projectIndex + 1)}
+                  group="projects"
+                  update={(items) => patchResume({ projects: items })}
+                />
+              </div>
               <button
                 type="button"
                 onClick={() => removeProject(project.id)}
@@ -62,9 +76,7 @@ export function ProjectsForm() {
               <Field label="Technologies (comma-separated)">
                 <CommaSeparatedInput
                   values={project.technologies}
-                  onCommit={(technologies) =>
-                    updateProject(project.id, { technologies })
-                  }
+                  onCommit={(technologies) => updateProject(project.id, { technologies })}
                 />
               </Field>
 
@@ -72,13 +84,25 @@ export function ProjectsForm() {
                 <span className="text-sm font-medium text-slate-700">Project bullets</span>
                 {project.bullets.map((bullet, index) => (
                   <div key={`${project.id}-bullet-${index}`} className="flex gap-2">
-                    <TextArea
-                      value={bullet}
-                      className="min-h-16"
-                      onChange={(event) =>
-                        updateProjectBullet(project.id, index, event.target.value)
-                      }
-                    />
+                    <div className="flex-1 min-w-0">
+                      <TextArea
+                        aria-label={
+                          (project.name || 'project ' + (projectIndex + 1)) +
+                          ' bullet ' +
+                          (index + 1)
+                        }
+                        value={bullet}
+                        className="min-h-16"
+                        onChange={(event) =>
+                          updateProjectBullet(project.id, index, event.target.value)
+                        }
+                      />
+                      <BulletControls
+                        entry={project}
+                        index={index}
+                        update={(data) => updateProject(project.id, data)}
+                      />
+                    </div>
                     <button
                       type="button"
                       onClick={() => removeProjectBullet(project.id, index)}

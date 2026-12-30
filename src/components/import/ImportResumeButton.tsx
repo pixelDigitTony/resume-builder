@@ -21,7 +21,7 @@ export function ImportResumeButton() {
     try {
       const importedResume = await readResumeFromPdf(file)
       const label = importedResume.personal.fullName || 'the imported resume'
-      if (!window.confirm(`Replace the current resume with ${label}?`)) return
+      if (!window.confirm(`Restore ${label} as a new version?`)) return
 
       importResume(importedResume)
       setIsError(false)
@@ -52,14 +52,17 @@ export function ImportResumeButton() {
         className={secondaryButton}
       >
         <Upload className="h-4 w-4" aria-hidden="true" />
-        {isImporting ? 'Importing...' : 'Import PDF'}
+        {isImporting ? 'Importing...' : 'Restore editable PDF'}
       </button>
       {message && (
         <div
           role="status"
-          className={`fixed bottom-4 left-4 right-4 z-50 rounded-lg border px-4 py-3 text-sm font-medium shadow-lg sm:left-auto sm:max-w-md ${isError ? 'border-red-200 bg-red-50 text-red-800' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`}
+          className={`rounded-lg border px-4 py-3 text-sm font-medium ${isError ? 'border-red-200 bg-red-50 text-red-800' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`}
         >
-          {message}
+          {message}{' '}
+          <button type="button" aria-label="Dismiss" onClick={() => setMessage('')}>
+            ×
+          </button>
         </div>
       )}
     </>

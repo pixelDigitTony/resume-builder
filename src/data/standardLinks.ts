@@ -1,4 +1,4 @@
-import type { PersonalInfo, StandardLinkType } from '../types/resume'
+import type { StandardLinkType } from '../types/resume'
 
 export interface StandardLinkDefinition {
   type: StandardLinkType
@@ -34,15 +34,4 @@ export const STANDARD_LINK_DEFINITIONS: Record<StandardLinkType, StandardLinkDef
   },
 }
 
-export const ADDABLE_STANDARD_LINKS: StandardLinkType[] = [
-  'linkedin',
-  'facebook',
-  'portfolio',
-]
-
-export function getStandardLinkUrl(
-  personal: PersonalInfo,
-  type: StandardLinkType,
-): string {
-  return personal[type]
-}
+export const ADDABLE_STANDARD_LINKS = Object.keys(STANDARD_LINK_DEFINITIONS) as StandardLinkType[]

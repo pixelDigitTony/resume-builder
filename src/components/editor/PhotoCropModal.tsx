@@ -6,12 +6,10 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent,
 } from 'react'
-import {
-  DEFAULT_PHOTO_CROP,
-  type PhotoCrop,
-} from '../../types/resume'
+import { DEFAULT_PHOTO_CROP, type PhotoCrop } from '../../types/resume'
 import {
   drawCroppedPhoto,
+  resizedSource,
   loadImage,
   PHOTO_CROP_VIEWPORT,
   PHOTO_OUTPUT_SIZE,
@@ -36,6 +34,7 @@ export function PhotoCropModal({
   const imageRef = useRef<HTMLImageElement | null>(null)
   const dragRef = useRef<{ x: number; y: number } | null>(null)
   const [crop, setCrop] = useState<PhotoCrop>(initialCrop)
+  const [failed, setFailed] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
 
   const clampCrop = useCallback((nextCrop: PhotoCrop, image = imageRef.current) => {
@@ -73,12 +72,14 @@ export function PhotoCropModal({
 
     const load = async () => {
       setIsLoading(true)
+      setFailed(false)
       try {
         const image = await loadImage(sourceUrl)
         if (cancelled) return
         imageRef.current = image
         setCrop((current) => clampCrop(current, image))
-        drawPreview()
+      } catch {
+        if (!cancelled) setFailed(true)
       } finally {
         if (!cancelled) setIsLoading(false)
       }
@@ -88,11 +89,13 @@ export function PhotoCropModal({
     return () => {
       cancelled = true
     }
-  }, [sourceUrl, drawPreview, clampCrop])
+  }, [sourceUrl, clampCrop])
 
   useEffect(() => {
     const previouslyFocused = document.activeElement as HTMLElement | null
-    requestAnimationFrame(() => dialogRef.current?.querySelector<HTMLButtonElement>('button')?.focus())
+    requestAnimationFrame(() =>
+      dialogRef.current?.querySelector<HTMLButtonElement>('button')?.focus(),
+    )
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -187,7 +190,7 @@ export function PhotoCropModal({
     if (!context) return
 
     drawCroppedPhoto(context, image, crop, PHOTO_OUTPUT_SIZE)
-    onApply(output.toDataURL('image/jpeg', 0.92), crop, sourceUrl)
+    onApply(output.toDataURL('image/jpeg', 0.92), crop, resizedSource(image, sourceUrl))
   }
 
   return (
@@ -197,7 +200,10 @@ export function PhotoCropModal({
       aria-modal="true"
       aria-labelledby="photo-crop-title"
     >
-      <div ref={dialogRef} className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
+      <div
+        ref={dialogRef}
+        className="max-h-[95dvh] overflow-auto w-full max-w-md rounded-lg bg-white p-6 shadow-xl"
+      >
         <h2 id="photo-crop-title" className="text-lg font-semibold text-slate-900">
           Adjust profile photo
         </h2>
@@ -205,13 +211,18 @@ export function PhotoCropModal({
           Drag to reposition and use the slider to zoom.
         </p>
 
+        {failed && (
+          <p role="alert" className="text-red-700">
+            Unable to read the photo. Try a JPEG or PNG.
+          </p>
+        )}
         <div className="mt-4 flex justify-center">
           <div className="rounded-full p-1 shadow-inner" style={{ background: '#115e59' }}>
             <canvas
               ref={canvasRef}
               width={PHOTO_CROP_VIEWPORT}
               height={PHOTO_CROP_VIEWPORT}
-              className="cursor-grab rounded-full active:cursor-grabbing"
+              className="touch-none cursor-grab rounded-full active:cursor-grabbing"
               tabIndex={0}
               role="application"
               aria-label="Photo crop area. Use arrow keys to reposition the photo."
@@ -240,17 +251,13 @@ export function PhotoCropModal({
         </label>
 
         <div className="mt-6 flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className={secondaryButton}
-          >
+          <button type="button" onClick={onClose} className={secondaryButton}>
             Cancel
           </button>
           <button
             type="button"
             onClick={() => void handleApply()}
-            disabled={isLoading}
+            disabled={isLoading || failed}
             className={primaryButton}
           >
             Apply

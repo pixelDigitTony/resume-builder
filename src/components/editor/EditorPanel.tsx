@@ -1,22 +1,24 @@
-import { useMemo, useState, type ComponentType, type KeyboardEvent } from 'react'
+import { useState, useLayoutEffect, type KeyboardEvent } from 'react'
 import {
-  BriefcaseBusiness,
-  CheckCircle2,
-  ClipboardCheck,
-  Circle,
-  Files,
-  FileText,
-  FolderKanban,
-  GraduationCap,
-  Link,
-  Sparkles,
-  Trophy,
   UserRound,
-  type LucideIcon,
+  Link,
+  FileText,
+  Trophy,
+  BriefcaseBusiness,
+  FolderKanban,
+  Sparkles,
+  GraduationCap,
+  BookmarkCheck,
+  PanelsTopLeft,
+  Files,
+  ClipboardCheck,
+  Mail,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react'
 import { useResume } from '../../context/ResumeContext'
 import { analyzeResume } from '../../utils/analyzeResume'
-import { EducationForm } from './EducationForm'
+import { EducationForm, CertificationsForm } from './EducationForm'
 import { ExperienceForm } from './ExperienceForm'
 import { HighlightsForm } from './HighlightsForm'
 import { PersonalInfoForm } from './PersonalInfoForm'
@@ -26,284 +28,149 @@ import { SkillsForm } from './SkillsForm'
 import { SocialLinksForm } from './SocialLinksForm'
 import { SummaryForm } from './SummaryForm'
 import { TemplatesForm } from './TemplatesForm'
-import { secondaryButton } from './buttonStyles'
-
-type SectionId =
-  | 'templates'
-  | 'review'
-  | 'personal'
-  | 'links'
-  | 'summary'
-  | 'highlights'
-  | 'experience'
-  | 'projects'
-  | 'skills'
-  | 'education'
-
-interface EditorSection {
-  id: SectionId
-  label: string
-  eyebrow: string
-  icon: LucideIcon
-  component: ComponentType
-  complete: boolean
-}
-
-function hasText(value: string) {
-  return value.trim().length > 0
-}
-
+import { LayoutForm } from './LayoutForm'
+import { LetterForm } from './LetterForm'
+import { secondaryButton, primaryButton } from './buttonStyles'
+const sections = [
+  ['personal', 'Personal', UserRound, PersonalInfoForm],
+  ['links', 'Links', Link, SocialLinksForm],
+  ['summary', 'Summary', FileText, SummaryForm],
+  ['experience', 'Experience', BriefcaseBusiness, ExperienceForm],
+  ['projects', 'Projects', FolderKanban, ProjectsForm],
+  ['skills', 'Skills', Sparkles, SkillsForm],
+  ['education', 'Education', GraduationCap, EducationForm],
+  ['certifications', 'Credentials', BookmarkCheck, CertificationsForm],
+  ['highlights', 'Highlights', Trophy, HighlightsForm],
+  ['layout', 'Layout', PanelsTopLeft, LayoutForm],
+  ['templates', 'Versions', Files, TemplatesForm],
+  ['letter', 'Cover letter', Mail, LetterForm],
+  ['review', 'Review', ClipboardCheck, ResumeReview],
+] as const
+type SectionId = (typeof sections)[number][0]
 export function EditorPanel() {
-  const { resume, templates, activeTemplateId } = useResume()
-  const [activeSectionId, setActiveSectionId] = useState<SectionId>('personal')
-
-  const sections = useMemo<EditorSection[]>(() => {
-    const activeTemplate = templates.find((template) => template.id === activeTemplateId)
-    const reviewScore = analyzeResume(resume, activeTemplate?.jobPosting ?? '').score
-    const completeExperience = resume.experience.some(
-      (job) =>
-        hasText(job.title) &&
-        hasText(job.company) &&
-        job.bullets.some((bullet) => hasText(bullet)),
+  const { visible, activeTemplateId, templates } = useResume()
+  const [active, setActive] = useState<SectionId>('personal')
+  const index = sections.findIndex((s) => s[0] === active)
+  const Form = sections[index][3]
+  const score = analyzeResume(visible).score
+  const version = templates.find((t) => t.id === activeTemplateId)
+  useLayoutEffect(() => {
+    const tab = document.getElementById('editor-tab-' + active)
+    const pane = tab?.closest('section[aria-label="Resume editor"]')
+    if (pane) pane.scrollTop = 0
+    tab?.scrollIntoView?.({ block: 'nearest', inline: 'center' })
+  }, [active])
+  function select(next: number, focusTab: boolean) {
+    const id = sections[next][0]
+    setActive(id)
+    requestAnimationFrame(() =>
+      document
+        .getElementById(focusTab ? 'editor-tab-' + id : 'editor-active-panel')
+        ?.focus({ preventScroll: true }),
     )
-
-    const completeSkills = resume.skillGroups.some(
-      (group) => hasText(group.label) && group.skills.some((skill) => hasText(skill)),
-    )
-
-    const completeProjects = resume.projects.some(
-      (project) =>
-        hasText(project.name) &&
-        project.technologies.some((technology) => hasText(technology)) &&
-        project.bullets.some((bullet) => hasText(bullet)),
-    )
-
-    const hasCustomLinks = resume.customLinks.some(
-      (link) => hasText(link.label) && hasText(link.url),
-    )
-
-    return [
-      {
-        id: 'review',
-        label: 'Review',
-        eyebrow: `${reviewScore}/100`,
-        icon: ClipboardCheck,
-        component: ResumeReview,
-        complete: reviewScore >= 80,
-      },
-      {
-        id: 'templates',
-        label: 'Templates',
-        eyebrow: `${templates.length} saved`,
-        icon: Files,
-        component: TemplatesForm,
-        complete: templates.length > 0,
-      },
-      {
-        id: 'personal',
-        label: 'Personal',
-        eyebrow: 'Profile',
-        icon: UserRound,
-        component: PersonalInfoForm,
-        complete:
-          hasText(resume.personal.fullName) &&
-          hasText(resume.personal.title) &&
-          hasText(resume.personal.email),
-      },
-      {
-        id: 'links',
-        label: 'Links',
-        eyebrow: 'Contact',
-        icon: Link,
-        component: SocialLinksForm,
-        complete:
-          resume.standardLinks.some((type) => hasText(resume.personal[type])) ||
-          hasCustomLinks,
-      },
-      {
-        id: 'summary',
-        label: 'Summary',
-        eyebrow: 'Pitch',
-        icon: FileText,
-        component: SummaryForm,
-        complete: resume.summary.trim().length >= 80,
-      },
-      {
-        id: 'highlights',
-        label: 'Highlights',
-        eyebrow: `${resume.highlights.length} wins`,
-        icon: Trophy,
-        component: HighlightsForm,
-        complete: resume.highlights.filter(hasText).length >= 3,
-      },
-      {
-        id: 'experience',
-        label: 'Experience',
-        eyebrow: `${resume.experience.length} roles`,
-        icon: BriefcaseBusiness,
-        component: ExperienceForm,
-        complete: completeExperience,
-      },
-      {
-        id: 'projects',
-        label: 'Projects',
-        eyebrow: `${resume.projects.length} selected`,
-        icon: FolderKanban,
-        component: ProjectsForm,
-        complete: completeProjects,
-      },
-      {
-        id: 'skills',
-        label: 'Skills',
-        eyebrow: `${resume.skillGroups.length} groups`,
-        icon: Sparkles,
-        component: SkillsForm,
-        complete: completeSkills && resume.languages.some(hasText),
-      },
-      {
-        id: 'education',
-        label: 'Education',
-        eyebrow: 'School',
-        icon: GraduationCap,
-        component: EducationForm,
-        complete: hasText(resume.education.degree) && hasText(resume.education.institution),
-      },
-    ]
-  }, [activeTemplateId, resume, templates])
-
-  const activeIndex = Math.max(
-    sections.findIndex((section) => section.id === activeSectionId),
-    0,
-  )
-  const activeSection = sections[activeIndex] ?? sections[0]
-  const ActiveForm = activeSection.component
-  const progressSections = sections.filter(
-    (section) => section.id !== 'review' && section.id !== 'templates',
-  )
-  const completedCount = progressSections.filter((section) => section.complete).length
-  const completionPercent = Math.round((completedCount / progressSections.length) * 100)
-
-  const goToOffset = (offset: number) => {
-    const nextSection = sections[activeIndex + offset]
-    if (nextSection) setActiveSectionId(nextSection.id)
   }
-
-  const selectSection = (index: number) => {
-    const section = sections[index]
-    if (!section) return
-    setActiveSectionId(section.id)
-    requestAnimationFrame(() => document.getElementById(`editor-tab-${section.id}`)?.focus())
-  }
-
-  const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+  function keydown(event: KeyboardEvent<HTMLButtonElement>) {
+    const n = sections.length
+    const next: Record<string, number> = {
+      Home: 0,
+      End: n - 1,
+      ArrowLeft: (index + n - 1) % n,
+      ArrowUp: (index + n - 1) % n,
+      ArrowRight: (index + 1) % n,
+      ArrowDown: (index + 1) % n,
+    }
+    if (Object.hasOwn(next, event.key)) {
       event.preventDefault()
-      selectSection((index + 1) % sections.length)
-    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
-      event.preventDefault()
-      selectSection((index - 1 + sections.length) % sections.length)
-    } else if (event.key === 'Home') {
-      event.preventDefault()
-      selectSection(0)
-    } else if (event.key === 'End') {
-      event.preventDefault()
-      selectSection(sections.length - 1)
+      select(next[event.key], true)
     }
   }
-
   return (
-    <div className="space-y-4">
-      <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase text-teal-700">Editor</p>
-            <h2 className="text-lg font-semibold text-slate-950">Resume sections</h2>
-          </div>
-          <div className="min-w-36">
-            <div className="mb-1 flex items-center justify-between text-xs font-medium text-slate-600">
-              <span>{completedCount}/{progressSections.length} ready</span>
-              <span>{completionPercent}%</span>
-            </div>
-            <div className="h-2 overflow-hidden rounded-full bg-slate-100">
-              <div
-                className="h-full rounded-full bg-teal-600 transition-all"
-                style={{ width: `${completionPercent}%` }}
-              />
-            </div>
-          </div>
+    <div className="space-y-3">
+      <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+        <div className="mb-2 flex items-center justify-between gap-3 px-1">
+          <button
+            className="flex min-w-0 items-center gap-2 text-sm font-semibold text-slate-900"
+            type="button"
+            onClick={() => setActive('templates')}
+          >
+            <Files size={16} className="shrink-0 text-teal-700" />
+            <span className="truncate">
+              {version ? version.name || 'Untitled version' : 'Master resume'}
+            </span>
+          </button>
+          <button
+            className="shrink-0 text-xs font-semibold text-teal-800"
+            type="button"
+            onClick={() => setActive('review')}
+          >
+            Readiness · {score}/100
+          </button>
         </div>
-
-        <div className="-mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0" role="tablist" aria-label="Editor sections">
-          {sections.map((section, index) => {
-            const Icon = section.icon
-            const StatusIcon = section.complete ? CheckCircle2 : Circle
-            const isActive = section.id === activeSection.id
-
-            return (
-              <button
-                key={section.id}
-                id={`editor-tab-${section.id}`}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                aria-controls="editor-active-panel"
-                tabIndex={isActive ? 0 : -1}
-                onClick={() => setActiveSectionId(section.id)}
-                onKeyDown={(event) => handleTabKeyDown(event, index)}
-                className={`flex min-h-14 min-w-40 snap-start items-center gap-3 rounded-lg border px-3 py-2 text-left transition focus:outline-none focus:ring-2 focus:ring-teal-300 sm:min-h-16 sm:min-w-0 ${
-                  isActive
-                    ? 'border-teal-500 bg-teal-50 text-teal-950'
-                    : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
-                }`}
-              >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-teal-700 shadow-sm">
-                  <Icon className="h-4 w-4" aria-hidden="true" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold">{section.label}</span>
-                  <span className="block truncate text-xs text-slate-500">{section.eyebrow}</span>
-                </span>
-                <StatusIcon
-                  className={`h-4 w-4 shrink-0 ${section.complete ? 'text-teal-600' : 'text-slate-300'}`}
-                  aria-hidden="true"
-                />
-              </button>
-            )
-          })}
+        <div
+          role="tablist"
+          className="flex gap-1 overflow-x-auto pt-1 pb-1 sm:flex-wrap"
+          aria-label="Editor sections"
+        >
+          {sections.map(([id, label, Icon]) => (
+            <button
+              key={id}
+              id={'editor-tab-' + id}
+              type="button"
+              role="tab"
+              aria-selected={active === id}
+              aria-controls="editor-active-panel"
+              tabIndex={active === id ? 0 : -1}
+              onClick={() => setActive(id)}
+              onKeyDown={keydown}
+              className={
+                'flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition ' +
+                (active === id
+                  ? 'bg-teal-700 text-white'
+                  : 'text-slate-600 hover:bg-teal-50 hover:text-teal-900')
+              }
+            >
+              <Icon aria-hidden size={15} />
+              {label}
+            </button>
+          ))}
         </div>
       </div>
-
       <div
-        id="editor-active-panel"
         role="tabpanel"
-        aria-labelledby={`editor-tab-${activeSection.id}`}
-        tabIndex={0}
-        className="focus:outline-none"
+        id="editor-active-panel"
+        tabIndex={-1}
+        aria-labelledby={'editor-tab-' + active}
+        className="space-y-3 outline-none"
       >
-        {activeSection.id === 'review' ? (
-          <ResumeReview onOpenSection={(section) => setActiveSectionId(section)} />
+        {active === 'review' ? (
+          <ResumeReview
+            onOpenSection={(id) =>
+              select(
+                sections.findIndex((s) => s[0] === id),
+                false,
+              )
+            }
+          />
         ) : (
-          <ActiveForm />
+          <Form />
         )}
       </div>
-
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex justify-between gap-2 pb-2">
         <button
           type="button"
-          onClick={() => goToOffset(-1)}
-          disabled={activeIndex === 0}
+          onClick={() => select(index - 1, false)}
+          disabled={!index}
           className={secondaryButton}
         >
+          <ChevronLeft size={16} />
           Previous
         </button>
-        <button
-          type="button"
-          onClick={() => goToOffset(1)}
-          disabled={activeIndex === sections.length - 1}
-          className={secondaryButton}
-        >
-          Next
-        </button>
+        {index < sections.length - 1 && (
+          <button type="button" onClick={() => select(index + 1, false)} className={primaryButton}>
+            Next
+            <ChevronRight size={16} />
+          </button>
+        )}
       </div>
     </div>
   )

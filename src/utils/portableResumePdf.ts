@@ -1,8 +1,9 @@
 import type { jsPDF } from 'jspdf'
-import { defaultResume } from '../data/defaultResume'
+import { downloadFile } from './download'
+import { isRecord } from './normalizeResume'
 import type { Resume } from '../types/resume'
 import { normalizeResume } from './normalizeResume'
-import { STORAGE_SCHEMA_VERSION, readMigratedStorage } from './storageMigrations'
+import { STORAGE_SCHEMA_VERSION } from './storageMigrations'
 
 const DATA_MARKER = '%RESUME_BUILDER_DATA_V1:'
 const END_MARKER = '%END_RESUME_BUILDER_DATA'
@@ -55,6 +56,10 @@ function createPayload(resume: Resume) {
 
 export function embedResumeData(pdfBytes: Uint8Array, resume: Resume) {
   const resumeBytes = new TextEncoder().encode(createPayload(resume))
+  if (pdfBytes.length + resumeBytes.length > MAX_IMPORT_SIZE)
+    throw new Error(
+      'This editable PDF would exceed 25 MB. Export without editable data and back up your workspace separately.',
+    )
   const output = new Uint8Array(pdfBytes.length + resumeBytes.length)
   output.set(pdfBytes)
   output.set(resumeBytes, pdfBytes.length)
@@ -69,36 +74,30 @@ export function savePdfFile(pdf: jsPDF, fileName: string, resume?: Resume) {
   const pdfBytes = new Uint8Array(pdf.output('arraybuffer'))
   const outputBytes = preparePdfBytes(pdfBytes, resume)
   const blob = new Blob([outputBytes], { type: 'application/pdf' })
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = fileName
-  document.body.appendChild(anchor)
-  anchor.click()
-  anchor.remove()
-  window.setTimeout(() => URL.revokeObjectURL(url), 1_000)
+  downloadFile(blob, fileName)
 }
 
 export function readResumeFromPdfBytes(bytes: Uint8Array): Resume {
-  const searchableTail = new TextDecoder('latin1').decode(bytes.subarray(Math.max(0, bytes.length - 6_000_000)))
+  const searchableTail = new TextDecoder('latin1').decode(bytes)
   const markerIndex = searchableTail.lastIndexOf(DATA_MARKER)
   const endIndex = searchableTail.indexOf(END_MARKER, markerIndex)
 
   if (markerIndex < 0 || endIndex < 0) {
-    throw new Error('No editable resume data was found. Export a new PDF from this version of the app first.')
+    throw new Error(
+      'No editable resume data was found. Choose an ATS PDF saved with “Include editable data”.',
+    )
   }
 
   const encoded = searchableTail.slice(markerIndex + DATA_MARKER.length, endIndex).trim()
   try {
     const json = new TextDecoder().decode(base64ToBytes(encoded))
     const payload = JSON.parse(json) as Partial<PortableResumePayload>
-    if (!payload.resume || typeof payload.schemaVersion !== 'number') throw new Error('Invalid payload')
+    if (!payload.resume || typeof payload.schemaVersion !== 'number')
+      throw new Error('Invalid payload')
 
-    return readMigratedStorage(
-      'resume-builder-data',
-      { schemaVersion: payload.schemaVersion, data: payload.resume },
-      defaultResume,
-    )
+    if (payload.schemaVersion > STORAGE_SCHEMA_VERSION || !isRecord(payload.resume.personal))
+      throw new Error('Unsupported version')
+    return normalizeResume(payload.resume)
   } catch {
     throw new Error('The embedded resume data is damaged or unsupported.')
   }

@@ -1,8 +1,5 @@
 import { Plus, Trash2 } from 'lucide-react'
-import {
-  ADDABLE_STANDARD_LINKS,
-  STANDARD_LINK_DEFINITIONS,
-} from '../../data/standardLinks'
+import { ADDABLE_STANDARD_LINKS, STANDARD_LINK_DEFINITIONS } from '../../data/standardLinks'
 import { SOCIAL_ICON_OPTIONS, SocialIcon } from '../../data/socialIcons'
 import { useResume } from '../../context/ResumeContext'
 import type { StandardLinkType } from '../../types/resume'
@@ -32,7 +29,7 @@ export function SocialLinksForm() {
   return (
     <FormSection
       title="Links & socials"
-      eyebrow={`${standardLinks.length + customLinks.length} added`}
+      eyebrow={`${standardLinks.filter((t) => personal[t].trim()).length + customLinks.filter((l) => l.url.trim()).length} added`}
     >
       <div className="space-y-5">
         <div className="space-y-3">
@@ -47,10 +44,7 @@ export function SocialLinksForm() {
             const definition = STANDARD_LINK_DEFINITIONS[type]
 
             return (
-              <div
-                key={type}
-                className={index === 0 ? '' : 'border-t border-slate-200 pt-4'}
-              >
+              <div key={type} className={index === 0 ? '' : 'border-t border-slate-200 pt-4'}>
                 <div className="mb-3 flex items-center justify-between">
                   <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
                     <SocialIcon name={definition.icon} className="h-4 w-4" />
@@ -82,9 +76,7 @@ export function SocialLinksForm() {
               <select
                 className={selectClassName}
                 value=""
-                onChange={(event) =>
-                  addStandardLink(event.target.value as StandardLinkType)
-                }
+                onChange={(event) => addStandardLink(event.target.value as StandardLinkType)}
               >
                 <option value="" disabled>
                   Choose a link type
@@ -108,10 +100,7 @@ export function SocialLinksForm() {
           )}
 
           {customLinks.map((link, linkIndex) => (
-            <div
-              key={link.id}
-              className={linkIndex === 0 ? '' : 'border-t border-slate-200 pt-4'}
-            >
+            <div key={link.id} className={linkIndex === 0 ? '' : 'border-t border-slate-200 pt-4'}>
               <div className="mb-3 flex items-center justify-between">
                 <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
                   <SocialIcon name={link.icon} className="h-4 w-4" />
@@ -131,9 +120,7 @@ export function SocialLinksForm() {
                   <TextInput
                     value={link.label}
                     placeholder="Instagram, Blog, etc."
-                    onChange={(event) =>
-                      updateCustomLink(link.id, { label: event.target.value })
-                    }
+                    onChange={(event) => updateCustomLink(link.id, { label: event.target.value })}
                   />
                 </Field>
                 <Field label="Social icon">
@@ -144,9 +131,7 @@ export function SocialLinksForm() {
                     <select
                       className={selectClassName}
                       value={link.icon || 'globe'}
-                      onChange={(event) =>
-                        updateCustomLink(link.id, { icon: event.target.value })
-                      }
+                      onChange={(event) => updateCustomLink(link.id, { icon: event.target.value })}
                     >
                       {SOCIAL_ICON_OPTIONS.map((option) => (
                         <option key={option.value} value={option.value}>
@@ -161,9 +146,7 @@ export function SocialLinksForm() {
                     type="url"
                     value={link.url}
                     placeholder="https://..."
-                    onChange={(event) =>
-                      updateCustomLink(link.id, { url: event.target.value })
-                    }
+                    onChange={(event) => updateCustomLink(link.id, { url: event.target.value })}
                   />
                 </Field>
               </div>

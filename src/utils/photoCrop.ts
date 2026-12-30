@@ -15,15 +15,20 @@ export function loadImage(src: string): Promise<HTMLImageElement> {
   })
 }
 
-export function waitForImage(image: HTMLImageElement): Promise<void> {
-  return new Promise((resolve, reject) => {
-    if (image.complete && image.naturalWidth > 0) {
-      resolve()
-      return
-    }
-    image.onload = () => resolve()
-    image.onerror = () => reject(new Error('Failed to load image'))
-  })
+// Keep a recroppable source without saving a full camera image in every draft.
+export function resizedSource(image: HTMLImageElement, source: string) {
+  if (source.length < 500_000) return source
+  const scale = Math.min(1, 1280 / Math.max(image.naturalHeight, image.naturalWidth))
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(1, Math.round(image.naturalWidth * scale))
+  canvas.height = Math.max(1, Math.round(image.naturalHeight * scale))
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return source
+  ctx.fillStyle = '#fff'
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+  ctx.drawImage(image, 0, 0, canvas.width, canvas.height)
+  const result = canvas.toDataURL('image/jpeg', 0.83)
+  return result.length < source.length ? result : source
 }
 
 export function drawCroppedPhoto(

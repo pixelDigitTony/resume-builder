@@ -1,3 +1,4 @@
+import { Arrange, moved } from './Arrange'
 import { Plus, Trash2 } from 'lucide-react'
 import { useResume } from '../../context/ResumeContext'
 import { TextArea } from './Field'
@@ -5,7 +6,7 @@ import { FormSection } from './FormSection'
 import { addButton } from './buttonStyles'
 
 export function HighlightsForm() {
-  const { resume, addHighlight, updateHighlight, removeHighlight } = useResume()
+  const { resume, patchResume, addHighlight, updateHighlight, removeHighlight } = useResume()
 
   return (
     <FormSection title="Career highlights" eyebrow={`${resume.highlights.length} points`}>
@@ -18,12 +19,22 @@ export function HighlightsForm() {
 
         {resume.highlights.map((highlight, index) => (
           <div key={`highlight-${index}`} className="flex gap-2">
-            <TextArea
-              value={highlight}
-              className="min-h-16"
-              placeholder="Built production payroll workflows that reduced manual HR processing."
-              onChange={(event) => updateHighlight(index, event.target.value)}
-            />
+            <div className="min-w-0 flex-1">
+              <TextArea
+                aria-label={'Highlight ' + (index + 1)}
+                value={highlight}
+                className="min-h-16"
+                placeholder="Built production payroll workflows that reduced manual HR processing."
+                onChange={(event) => updateHighlight(index, event.target.value)}
+              />
+              <Arrange
+                label={'highlight ' + (index + 1)}
+                group="highlights"
+                index={index}
+                count={resume.highlights.length}
+                move={(a, b) => patchResume({ highlights: moved(resume.highlights, a, b) })}
+              />
+            </div>
             <button
               type="button"
               onClick={() => removeHighlight(index)}

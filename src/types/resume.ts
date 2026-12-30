@@ -34,35 +34,71 @@ export interface PersonalInfo {
   photoCrop: PhotoCrop
 }
 
-export interface Experience {
+export interface Entry {
   id: string
+  hidden?: boolean
+}
+
+export interface Experience extends Entry {
   company: string
   location: string
   title: string
   startDate: string
   endDate: string
   bullets: string[]
+  hiddenBullets?: boolean[]
 }
 
-export interface Project {
-  id: string
+export interface Project extends Entry {
+  url: string
   name: string
   description: string
   technologies: string[]
   bullets: string[]
+  hiddenBullets?: boolean[]
 }
 
-export interface SkillGroup {
-  id: string
+export interface SkillGroup extends Entry {
   label: string
   skills: string[]
 }
 
-export interface Education {
+export interface Education extends Entry {
   institution: string
   location: string
   degree: string
   graduationYear: string
+}
+
+export interface Certification extends Entry {
+  name: string
+  issuer: string
+  year: string
+  url: string
+}
+
+export const sectionNames = {
+  summary: 'Summary',
+  highlights: 'Career highlights',
+  experience: 'Experience',
+  projects: 'Projects',
+  skills: 'Skills',
+  education: 'Education',
+  certifications: 'Certifications',
+  languages: 'Languages',
+}
+export type Section = keyof typeof sectionNames
+export const sectionKeys = Object.keys(sectionNames) as Section[]
+
+export interface Layout {
+  paper: 'a4' | 'letter'
+  style: 'classic' | 'minimal' | 'compact'
+  accent: string
+  size: number
+  spacing: number
+  order: Section[]
+  hidden: Section[]
+  hidePhoto: boolean
 }
 
 export interface Resume {
@@ -74,7 +110,10 @@ export interface Resume {
   experience: Experience[]
   projects: Project[]
   skillGroups: SkillGroup[]
-  education: Education
+  educations: Education[]
+  certifications: Certification[]
+  layout: Layout
+  letter: string
   languages: string[]
 }
 

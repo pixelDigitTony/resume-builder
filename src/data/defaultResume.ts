@@ -1,8 +1,8 @@
 import type { Resume } from '../types/resume'
-import { DEFAULT_PHOTO_CROP } from '../types/resume'
+import { DEFAULT_PHOTO_CROP, sectionKeys } from '../types/resume'
 
 export const defaultResume: Resume = {
-  standardLinks: ['linkedin', 'facebook', 'portfolio'],
+  standardLinks: ['linkedin', 'portfolio'],
   customLinks: [],
   personal: {
     fullName: '',
@@ -23,11 +23,18 @@ export const defaultResume: Resume = {
   experience: [],
   projects: [],
   skillGroups: [],
-  education: {
-    institution: '',
-    location: '',
-    degree: '',
-    graduationYear: '',
+  educations: [],
+  certifications: [],
+  letter: '',
+  layout: {
+    paper: 'a4',
+    style: 'classic',
+    accent: '#115e59',
+    size: 100,
+    spacing: 100,
+    order: sectionKeys,
+    hidden: [],
+    hidePhoto: false,
   },
   languages: [],
 }

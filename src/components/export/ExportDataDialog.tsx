@@ -9,11 +9,7 @@ interface ExportDataDialogProps {
   onConfirm: (includeEditableData: boolean) => void
 }
 
-export function ExportDataDialog({
-  formatName,
-  onCancel,
-  onConfirm,
-}: ExportDataDialogProps) {
+export function ExportDataDialog({ formatName, onCancel, onConfirm }: ExportDataDialogProps) {
   const dialogRef = useRef<HTMLDivElement>(null)
   const privateExportRef = useRef<HTMLButtonElement>(null)
 
@@ -78,7 +74,9 @@ export function ExportDataDialog({
         </div>
 
         <p id="export-data-description" className="mt-3 text-sm leading-6 text-slate-600">
-          Editable data lets this app restore the resume from the PDF later. Leave it out when sharing a PDF that should not be importable into the builder.
+          For applications, export without editable data. An editable copy stores the visible resume
+          fields and may include your cropped and original photos, even though the ATS page has no
+          photo. Anyone with that file can recover them.
         </p>
 
         <div className="mt-5 grid gap-3">
@@ -105,7 +103,8 @@ export function ExportDataDialog({
         </div>
 
         <p className="mt-4 border-t border-slate-100 pt-4 text-xs leading-5 text-slate-500">
-          This choice controls hidden app data only. Visible PDF content can still be read or copied, and ATS PDF text remains machine-readable.
+          This choice controls hidden app data only. Visible PDF content can still be read or
+          copied, and ATS PDF text remains machine-readable.
         </p>
       </div>
     </div>,

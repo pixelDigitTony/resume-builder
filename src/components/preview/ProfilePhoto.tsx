@@ -13,7 +13,12 @@ export function ProfilePhoto({ photoUrl, fullName }: ProfilePhotoProps) {
           src={photoUrl}
           alt={fullName ? `${fullName} profile` : 'Profile photo'}
           className="resume-photo"
-          onError={(event) => event.currentTarget.closest('.resume-photo-wrap')?.remove()}
+          onError={(event) => {
+            event.currentTarget.hidden = true
+          }}
+          onLoad={(event) => {
+            event.currentTarget.hidden = false
+          }}
         />
       </div>
     </div>

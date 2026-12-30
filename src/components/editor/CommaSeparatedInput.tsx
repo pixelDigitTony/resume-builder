@@ -18,11 +18,7 @@ function normalizeValues(value: string) {
     .filter(Boolean)
 }
 
-export function CommaSeparatedInput({
-  values,
-  onCommit,
-  placeholder,
-}: CommaSeparatedInputProps) {
+export function CommaSeparatedInput({ values, onCommit, placeholder }: CommaSeparatedInputProps) {
   const [draft, setDraft] = useState(() => formatValues(values))
   const focusedRef = useRef(false)
 
@@ -34,7 +30,7 @@ export function CommaSeparatedInput({
     focusedRef.current = false
     const normalized = normalizeValues(draft)
     setDraft(formatValues(normalized))
-    onCommit(normalized)
+    if (formatValues(values) !== formatValues(normalized)) onCommit(normalized)
   }
 
   return (
@@ -44,7 +40,12 @@ export function CommaSeparatedInput({
       onFocus={() => {
         focusedRef.current = true
       }}
-      onChange={(event) => setDraft(event.target.value.replace(/^\s+/, ''))}
+      onChange={(event) => {
+        const input = event.target.value.trimStart()
+        setDraft(input)
+        const next = normalizeValues(input)
+        if (formatValues(next) !== formatValues(values)) onCommit(next)
+      }}
       onBlur={commit}
       onKeyDown={(event) => {
         if (event.key === 'Enter') event.currentTarget.blur()

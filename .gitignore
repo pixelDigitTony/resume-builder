@@ -30,4 +30,9 @@ my-files/
 *.sln
 *.sw?
 
-package-lock.json
+.env
+.env.*
+!.env.example
+dist-renderer/
+coverage/
+test-results/

@@ -1,140 +1,177 @@
-import type { jsPDF } from 'jspdf'
+import { jsPDF } from 'jspdf'
+import regularUrl from '@expo-google-fonts/noto-sans/400Regular/NotoSans_400Regular.ttf?url'
+import boldUrl from '@expo-google-fonts/noto-sans/700Bold/NotoSans_700Bold.ttf?url'
+import chineseUrl from '@expo-google-fonts/noto-sans-sc/400Regular/NotoSansSC_400Regular.ttf?url'
 import type { Resume } from '../types/resume'
+import { content, dimensions, type Block } from './documentContent'
+import { measureBlocks, paginateBlocks } from './paginateBlocks'
 import { getResumePdfMetadata } from './pdfMetadata'
 
-const PAGE_WIDTH = 210
-const PAGE_HEIGHT = 297
-const MARGIN = 18
-const CONTENT_WIDTH = PAGE_WIDTH - MARGIN * 2
-const BOTTOM_LIMIT = PAGE_HEIGHT - MARGIN
-
-export function renderAtsPdf(pdf: jsPDF, resume: Resume) {
+const fonts = { regular: regularUrl, bold: boldUrl, sc: chineseUrl }
+type Face = keyof typeof fonts
+const cache = new Map<Face, Promise<string>>()
+async function fontFile(face: Face) {
+  const res = await fetch(fonts[face])
+  if (!res.ok) throw new Error('Unable to load the PDF font. Please retry.')
+  const bytes = new Uint8Array(await res.arrayBuffer())
+  let data = ''
+  for (let i = 0; i < bytes.length; i += 32768)
+    data += String.fromCharCode(...bytes.subarray(i, i + 32768))
+  return btoa(data)
+}
+async function loadFont(pdf: jsPDF, face: Face) {
+  if (!cache.has(face))
+    cache.set(
+      face,
+      fontFile(face).catch((error) => {
+        cache.delete(face)
+        throw error
+      }),
+    )
+  pdf.addFileToVFS(face + '.ttf', (await cache.get(face))!)
+  pdf.addFont(face + '.ttf', face, 'normal')
+  const meta = pdf.setFont(face, 'normal').getFont().metadata as unknown as {
+    characterToGlyph: (code: number) => number
+  }
+  return (char: string) => char.length === 1 && !!meta.characterToGlyph(char.charCodeAt(0))
+}
+export interface Run {
+  x: number
+  y: number
+  size: number
+  face: Face
+  text: string
+}
+type Part = { text: string; face: Face; width: number }
+export async function renderAtsPdf(resume: Resume, letter = false) {
+  const { width, height } = dimensions(resume)
+  const pdf = new jsPDF({
+    unit: 'mm',
+    format: [width, height],
+    compress: true,
+    putOnlyUsedFonts: true,
+  })
   pdf.setProperties(getResumePdfMetadata(resume))
-  let y = MARGIN
-
-  const ensureSpace = (height: number) => {
-    if (y + height <= BOTTOM_LIMIT) return
-    pdf.addPage()
-    y = MARGIN
+  const [latin, bold] = await Promise.all([loadFont(pdf, 'regular'), loadFont(pdf, 'bold')])
+  const blocks = content(resume, false, letter).main.map((b) => ({
+    ...b,
+    text: b.text.normalize('NFC').replace(/\r\n?/g, '\n').replace(/\t/g, ' '),
+  }))
+  const chars = new Set(blocks.flatMap((b) => Array.from(b.text)).filter((c) => c !== '\n'))
+  const other = [...chars].filter((c) => !latin(c) || !bold(c))
+  const sc = other.length ? await loadFont(pdf, 'sc') : () => false
+  const missing = other.filter((c) => !sc(c))
+  if (missing.length)
+    throw new Error(
+      'Unsupported PDF characters (' +
+        missing.slice(0, 6).join(' ') +
+        '). Use Print PDF or Word to preserve the text.',
+    )
+  const margin = 16
+  const scale = resume.layout.size / 100
+  const density = resume.layout.spacing / 100
+  const limit = height - 2 * margin
+  const widths = new Map<string, number>()
+  function split(text: string, size: number, strong: boolean, max: number) {
+    const lines: Part[][] = [[]]
+    let used = 0
+    const token = (char: string) => {
+      const face: Face = (strong ? bold : latin)(char) ? (strong ? 'bold' : 'regular') : 'sc'
+      const key = face + char
+      if (!widths.has(key)) {
+        pdf.setFont(face, 'normal').setFontSize(1)
+        widths.set(key, pdf.getTextWidth(char))
+      }
+      return { face, text: char, width: widths.get(key)! * size }
+    }
+    for (const word of text.split(/(\n| +)/)) {
+      if (!word) continue
+      const parts = Array.from(word, token)
+      if (word === '\n' || (used && used + parts.reduce((sum, p) => sum + p.width, 0) > max)) {
+        lines.push([])
+        used = 0
+        if (!word.trim()) continue
+      }
+      for (const part of parts) {
+        if (used + part.width > max) {
+          lines.push([])
+          used = 0
+        }
+        const last = lines.at(-1)!.at(-1)
+        if (last?.face === part.face) {
+          last.text += part.text
+          last.width += part.width
+        } else lines.at(-1)!.push(part)
+        used += part.width
+      }
+    }
+    return lines
   }
-
-  const writeLines = (
-    value: string,
-    options: { size?: number; bold?: boolean; indent?: number; gapAfter?: number } = {},
-  ) => {
-    const text = value.trim()
-    if (!text) return
-    const size = options.size ?? 10
-    const indent = options.indent ?? 0
-    const lineHeight = size * 0.42
-    pdf.setFont('helvetica', options.bold ? 'bold' : 'normal')
-    pdf.setFontSize(size)
-    const lines = pdf.splitTextToSize(text, CONTENT_WIDTH - indent) as string[]
-    ensureSpace(lines.length * lineHeight + (options.gapAfter ?? 0))
-    pdf.text(lines, MARGIN + indent, y)
-    y += lines.length * lineHeight + (options.gapAfter ?? 0)
+  function layout(b: Block) {
+    const heading = b.kind === 'heading'
+    const strong = ['name', 'heading', 'role'].includes(b.kind)
+    const size =
+      (b.kind === 'name'
+        ? 19
+        : b.kind === 'title'
+          ? 12
+          : strong
+            ? 11
+            : b.kind === 'contact'
+              ? 9
+              : 10) * scale
+    const indent = b.kind === 'bullet' ? 5 : 0
+    const line = size * 0.485 * density
+    const gap =
+      (heading ? 3 : b.kind === 'role' ? 1.5 : letter && b.kind === 'body' ? 3 : 0) * density
+    const lines = split(
+      heading ? b.text.toUpperCase() : b.text,
+      size,
+      strong,
+      width - 2 * margin - indent,
+    )
+    return {
+      size,
+      indent,
+      line,
+      gap,
+      lines,
+      height: gap + lines.length * line + (heading ? 2.2 : 1) * density,
+    }
   }
-
-  const section = (label: string) => {
-    ensureSpace(10)
-    y += 2
-    writeLines(label.toUpperCase(), { size: 11, bold: true, gapAfter: 2 })
-    pdf.setDrawColor(180, 190, 195)
-    pdf.line(MARGIN, y - 1, PAGE_WIDTH - MARGIN, y - 1)
-    y += 2
+  const measure = (b: Block) => layout(b).height
+  const rows = measureBlocks(blocks, limit - 48, measure)
+  const pages = paginateBlocks(rows, limit, (text) => ({
+    kind: 'role',
+    text,
+    height: measure({ kind: 'role', text }),
+  }))
+  const runs: Run[][] = []
+  for (const [i, rows] of pages.entries()) {
+    if (i) pdf.addPage([width, height])
+    const page: Run[] = []
+    runs.push(page)
+    let y = margin
+    function draw(run: Run) {
+      pdf.setFont(run.face, 'normal').setFontSize(run.size)
+      pdf.text(run.text, run.x, run.y)
+      page.push(run)
+    }
+    for (const row of rows) {
+      const { gap, line, lines, size, indent } = layout(row)
+      const baseline = y + gap + size * 0.36
+      if (indent) draw({ text: '-', x: margin, y: baseline, face: 'regular', size })
+      for (const [index, parts] of lines.entries()) {
+        let x = margin + indent
+        for (const part of parts) {
+          draw({ text: part.text, x, y: baseline + index * line, face: part.face, size })
+          if (row.href)
+            pdf.link(x, baseline + index * line - size * 0.33, part.width, line, { url: row.href })
+          x += part.width
+        }
+      }
+      y += row.height
+    }
   }
-
-  const bullet = (value: string) => {
-    const text = value.trim()
-    if (!text) return
-    const size = 9.5
-    const indent = 5
-    const lines = pdf.splitTextToSize(text, CONTENT_WIDTH - indent) as string[]
-    const height = lines.length * 4 + 1
-    ensureSpace(height)
-    pdf.setFont('helvetica', 'normal')
-    pdf.setFontSize(size)
-    pdf.text('-', MARGIN, y)
-    pdf.text(lines, MARGIN + indent, y)
-    y += height
-  }
-
-  writeLines(resume.personal.fullName || 'Resume', { size: 20, bold: true, gapAfter: 1 })
-  writeLines(resume.personal.title, { size: 12, bold: true, gapAfter: 2 })
-  writeLines(
-    [resume.personal.location, resume.personal.phone, resume.personal.email]
-      .filter(Boolean)
-      .join(' | '),
-    { size: 9.5, gapAfter: 1 },
-  )
-  writeLines(
-    [
-      ...resume.standardLinks.map((type) => resume.personal[type]),
-      ...resume.customLinks.map((link) => link.url),
-    ]
-      .filter(Boolean)
-      .join(' | '),
-    { size: 9, gapAfter: 2 },
-  )
-
-  if (resume.summary.trim()) {
-    section('Professional Summary')
-    writeLines(resume.summary, { gapAfter: 1 })
-  }
-
-  if (resume.highlights.some((highlight) => highlight.trim())) {
-    section('Career Highlights')
-    resume.highlights.forEach(bullet)
-  }
-
-  if (resume.experience.length > 0) {
-    section('Professional Experience')
-    resume.experience.forEach((job) => {
-      ensureSpace(15)
-      writeLines(job.title, { size: 11, bold: true })
-      writeLines(
-        [job.company, job.location, [job.startDate, job.endDate].filter(Boolean).join(' - ')]
-          .filter(Boolean)
-          .join(' | '),
-        { size: 9.5, gapAfter: 1 },
-      )
-      job.bullets.forEach(bullet)
-      y += 2
-    })
-  }
-
-  if (resume.projects.length > 0) {
-    section('Selected Projects')
-    resume.projects.forEach((project) => {
-      ensureSpace(14)
-      writeLines(project.name, { size: 11, bold: true })
-      writeLines(project.description, { size: 9.5 })
-      writeLines(project.technologies.filter(Boolean).join(', '), { size: 9, bold: true, gapAfter: 1 })
-      project.bullets.forEach(bullet)
-      y += 2
-    })
-  }
-
-  if (resume.skillGroups.length > 0) {
-    section('Technical Skills')
-    resume.skillGroups.forEach((group) => {
-      writeLines(`${group.label}: ${group.skills.filter(Boolean).join(', ')}`, { size: 9.5, gapAfter: 1 })
-    })
-  }
-
-  section('Education')
-  writeLines(resume.education.degree, { size: 10.5, bold: true })
-  writeLines(
-    [resume.education.institution, resume.education.location, resume.education.graduationYear]
-      .filter(Boolean)
-      .join(' | '),
-    { size: 9.5 },
-  )
-
-  if (resume.languages.some(Boolean)) {
-    section('Languages')
-    writeLines(resume.languages.filter(Boolean).join(', '), { size: 9.5 })
-  }
-
-  return pdf
+  return { pdf, runs }
 }
