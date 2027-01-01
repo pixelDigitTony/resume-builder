@@ -92,7 +92,7 @@ export const sectionKeys = Object.keys(sectionNames) as Section[]
 
 export interface Layout {
   paper: 'a4' | 'letter'
-  style: 'classic' | 'minimal' | 'compact'
+  style: 'classic' | 'minimal' | 'compact' | 'editorial'
   accent: string
   size: number
   spacing: number

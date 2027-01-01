@@ -1,8 +1,10 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { readFile } from 'node:fs/promises'
+import { Packer } from 'docx'
 import { normalizeResume } from '../src/utils/normalizeResume'
 import { renderAtsPdf } from '../src/utils/renderAtsPdf'
 import { dimensions } from '../src/utils/documentContent'
+import { buildWordDocument } from '../src/utils/exportWord'
 
 afterEach(() => vi.unstubAllGlobals())
 function localFonts() {
@@ -43,4 +45,32 @@ it('rejects unsupported glyphs instead of silently garbling them', async () => {
   await expect(
     renderAtsPdf(normalizeResume({ personal: { fullName: 'Hello 🌍' } })),
   ).rejects.toThrow('Unsupported PDF characters')
+})
+it('builds a valid Word document for the editorial template', async () => {
+  const r = normalizeResume({
+    personal: {
+      fullName: 'Alex Rivera',
+      title: 'Full Stack Developer',
+      location: 'Manila, Philippines',
+      email: 'alex@example.test',
+      github: 'https://github.com/example',
+    },
+    standardLinks: ['github'],
+    summary: 'Builds web apps.',
+    experience: [
+      {
+        title: 'Full Stack Developer',
+        company: 'Acme Corp',
+        startDate: '2023',
+        endDate: 'Present',
+        bullets: ['Reduced load time by 90%.'],
+      },
+    ],
+    skillGroups: [{ label: 'Frontend', skills: ['React', 'TypeScript'] }],
+    educations: [{ degree: 'BS Computer Science', institution: 'State U', graduationYear: '2021' }],
+    languages: ['English'],
+    layout: { style: 'editorial', accent: '#115e59' },
+  })
+  const buf = await Packer.toBuffer(buildWordDocument(r))
+  expect(buf.byteLength).toBeGreaterThan(2000)
 })

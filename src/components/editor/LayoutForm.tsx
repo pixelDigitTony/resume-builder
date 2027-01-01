@@ -13,8 +13,8 @@ export function LayoutForm() {
     <div className="space-y-4">
       <FormSection title="Page layout" eyebrow="This version">
         <div className="space-y-5 text-sm">
-          <div className="grid grid-cols-3 gap-2">
-            {(['classic', 'minimal', 'compact'] as const).map((style) => (
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {(['classic', 'minimal', 'compact', 'editorial'] as const).map((style) => (
               <button
                 type="button"
                 key={style}
@@ -30,15 +30,54 @@ export function LayoutForm() {
                     <span className="w-1/3" style={{ background: l.accent }} />
                   )}
                   <span className="flex-1 px-1 pt-2">
-                    <span className="mb-2 block h-1 w-2/3" style={{ background: l.accent }} />
-                    {Array.from({ length: style === 'compact' ? 11 : 7 }, (_, i) => (
-                      <span
-                        key={i}
-                        className={
-                          'block h-0.5 bg-slate-300 ' + (style === 'compact' ? 'mb-0.5' : 'mb-1')
-                        }
-                      />
-                    ))}
+                    {style === 'editorial' ? (
+                      <>
+                        <span className="mb-0.5 block h-1.5 w-3/4 bg-slate-800" />
+                        <span className="mb-1 block h-0.5 w-1/2" style={{ background: l.accent }} />
+                        <span
+                          className="mb-1.5 block h-px w-full opacity-40"
+                          style={{ background: l.accent }}
+                        />
+                        <span className="mb-1 flex items-center gap-0.5">
+                          <span className="h-0.5 w-1/3" style={{ background: l.accent }} />
+                          <span
+                            className="h-px flex-1 opacity-40"
+                            style={{ background: l.accent }}
+                          />
+                        </span>
+                        <span className="mb-0.5 flex justify-between gap-1">
+                          <span className="h-0.5 w-1/2 bg-slate-600" />
+                          <span className="h-0.5 w-1/4 bg-slate-300" />
+                        </span>
+                        <span className="mb-0.5 block h-0.5 w-full bg-slate-300" />
+                        <span className="mb-1 block h-0.5 w-5/6 bg-slate-300" />
+                        <span className="mb-1 flex items-center gap-0.5">
+                          <span className="h-0.5 w-2/5" style={{ background: l.accent }} />
+                          <span
+                            className="h-px flex-1 opacity-40"
+                            style={{ background: l.accent }}
+                          />
+                        </span>
+                        <span className="mb-0.5 flex gap-1">
+                          <span className="h-0.5 w-1/3 bg-slate-600" />
+                          <span className="h-0.5 flex-1 bg-slate-300" />
+                        </span>
+                        <span className="block h-0.5 w-4/5 bg-slate-300" />
+                      </>
+                    ) : (
+                      <>
+                        <span className="mb-2 block h-1 w-2/3" style={{ background: l.accent }} />
+                        {Array.from({ length: style === 'compact' ? 11 : 7 }, (_, i) => (
+                          <span
+                            key={i}
+                            className={
+                              'block h-0.5 bg-slate-300 ' +
+                              (style === 'compact' ? 'mb-0.5' : 'mb-1')
+                            }
+                          />
+                        ))}
+                      </>
+                    )}
                   </span>
                 </span>
                 {style}

@@ -105,7 +105,10 @@ export function normalizeResume(value: unknown): Resume {
       url: text(r.url),
     })),
     layout: {
-      style: l.style === 'minimal' || l.style === 'compact' ? l.style : 'classic',
+      style:
+        l.style === 'minimal' || l.style === 'compact' || l.style === 'editorial'
+          ? l.style
+          : 'classic',
       paper: l.paper === 'letter' ? 'letter' : 'a4',
       accent: /^#[a-f0-9]{6}$/i.test(text(l.accent)) ? text(l.accent) : defaultResume.layout.accent,
       size: percent(l.size),

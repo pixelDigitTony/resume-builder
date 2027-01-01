@@ -143,3 +143,43 @@ it('paginates using paper dimensions even when the preview is scaled on a phone'
   expect(onCount).toHaveBeenCalledWith(2)
   expect(container.querySelectorAll('.resume-page .doc-bullet')).toHaveLength(24)
 })
+
+it('renders the editorial template with inline contact links, split dates, skills grid and no single-page footer', () => {
+  const resume = normalizeResume({
+    personal: {
+      fullName: 'Alex Rivera',
+      title: 'Full Stack Developer',
+      location: 'Manila, Philippines',
+      email: 'alex@example.test',
+      linkedin: 'https://linkedin.com/in/example',
+    },
+    standardLinks: ['linkedin'],
+    summary: '4+ years building SaaS platforms.',
+    experience: [
+      {
+        title: 'Full Stack Developer',
+        company: 'Acme Corp',
+        startDate: 'Aug 2023',
+        endDate: 'Present',
+        bullets: ['Cut load time by 90%.'],
+      },
+    ],
+    skillGroups: [{ label: 'Frontend', skills: ['React', 'TypeScript'] }],
+    educations: [{ degree: 'BSIT', institution: 'Example University', graduationYear: '2021' }],
+    languages: ['English', 'Tagalog'],
+    layout: {
+      style: 'editorial',
+      order: ['summary', 'experience', 'skills', 'education', 'languages'],
+      hidePhoto: true,
+    },
+  })
+  const onCount = vi.fn()
+  vi.spyOn(window, 'getComputedStyle').mockReturnValue({ height: '24px' } as CSSStyleDeclaration)
+  const { container } = render(<DesignedPages resume={resume} onCount={onCount} />)
+  expect(onCount).toHaveBeenCalledWith(1)
+  expect(container.querySelector('#resume-preview')?.className).toContain('editorial')
+  expect(container.querySelector('.doc-contact-bar a')?.textContent).toBe('alex@example.test')
+  expect(container.querySelector('.doc-meta')?.textContent).toBe('Aug 2023 – Present')
+  expect(container.querySelector('.doc-row-label')?.textContent).toBe('Frontend')
+  expect(container.querySelector('.doc-footer')).toBeNull()
+})

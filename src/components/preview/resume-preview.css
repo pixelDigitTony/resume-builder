@@ -220,3 +220,182 @@
   height: 100%;
   object-fit: cover;
 }
+
+/* Editorial one-page layout */
+.editorial {
+  --ed-ink: #13253a;
+  --ed-body: #23374a;
+  --ed-dim: #43586c;
+  --ed-hair: color-mix(in srgb, var(--accent) 26%, white);
+  font-family: 'Segoe UI', 'Resume Sans', Arial, sans-serif;
+}
+.editorial .resume-page {
+  color: var(--ed-body);
+}
+.editorial .doc-column {
+  padding: 40px 52px 32px;
+}
+.editorial .doc-row {
+  padding-bottom: calc(0.26em * var(--density));
+  line-height: calc(1.29 + 0.1 * var(--density));
+}
+.editorial .doc-name {
+  font-size: 2.38em;
+  line-height: 1.08;
+  font-weight: 700;
+  color: var(--ed-ink);
+  letter-spacing: -0.015em;
+  padding-bottom: 0.14em;
+}
+.editorial .doc-title {
+  font-size: 1.35em;
+  line-height: 1.2;
+  font-weight: 600;
+  color: var(--accent);
+  padding-bottom: 0.48em;
+}
+.editorial .doc-contact,
+.editorial .doc-url {
+  position: static;
+}
+.editorial .doc-contact-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 12px;
+  font-size: 0.93em;
+  color: var(--ed-dim);
+  padding-top: 0;
+  padding-bottom: calc(0.7em * var(--density));
+  margin-bottom: calc(0.55em * var(--density));
+  border-bottom: 1.1px solid var(--ed-hair);
+}
+.editorial .doc-contact-bar a {
+  color: var(--accent);
+  text-decoration: none;
+}
+.editorial .doc-contact-bar a:hover {
+  text-decoration: underline;
+}
+.editorial .doc-summary {
+  font-size: 1.01em;
+  padding-top: calc(0.18em * var(--density));
+  padding-bottom: calc(0.28em * var(--density));
+}
+.editorial .doc-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.96em;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  border-bottom: none;
+  padding-top: calc(1.05em * var(--density));
+  padding-bottom: calc(0.45em * var(--density));
+}
+.editorial .doc-heading::after {
+  content: '';
+  flex: 1;
+  height: 0.9px;
+  background: var(--ed-hair);
+}
+.editorial .doc-role {
+  font-size: 1.13em;
+  font-weight: 700;
+  color: var(--ed-ink);
+  padding-top: calc(0.52em * var(--density));
+  padding-bottom: 0.06em;
+}
+.editorial .doc-heading + .doc-role {
+  padding-top: calc(0.15em * var(--density));
+}
+.editorial .doc-split-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.editorial .doc-split-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 12px;
+  min-width: 0;
+}
+.editorial .doc-secondary {
+  font-weight: 400;
+  color: var(--ed-dim);
+}
+.editorial .doc-meta {
+  flex: none;
+  font-size: 0.86em;
+  font-weight: 600;
+  color: var(--ed-dim);
+  white-space: nowrap;
+}
+.editorial .doc-company {
+  font-size: 1em;
+  font-weight: 600;
+  color: var(--accent);
+  padding-top: 0;
+  padding-bottom: calc(0.24em * var(--density));
+}
+.editorial .doc-bullet {
+  position: static;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6em;
+  padding-top: calc(0.16em * var(--density));
+  padding-bottom: calc(0.2em * var(--density));
+  padding-left: 0.08em;
+}
+.editorial .doc-bullet::before {
+  content: '•';
+  position: static;
+  flex: none;
+  color: var(--accent);
+  font-weight: 700;
+}
+.editorial .doc-labeled-row {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  column-gap: 12px;
+  align-items: baseline;
+  font-size: 0.97em;
+  padding-top: calc(0.14em * var(--density));
+  padding-bottom: calc(0.14em * var(--density));
+}
+.editorial .doc-row-label {
+  font-weight: 600;
+  color: var(--ed-ink);
+}
+.editorial .doc-row-value {
+  color: var(--ed-body);
+}
+.editorial .doc-education {
+  font-size: 0.99em;
+  font-weight: 600;
+  padding-top: calc(0.2em * var(--density));
+  padding-bottom: calc(0.2em * var(--density));
+}
+.editorial .doc-education .doc-meta {
+  font-size: 0.96em;
+}
+.editorial .doc-language {
+  grid-template-columns: auto 1fr;
+  column-gap: 16px;
+  padding-top: calc(0.22em * var(--density));
+}
+.editorial .doc-photo {
+  float: right;
+  height: auto;
+  margin: 0 0 8px 16px;
+}
+.editorial .resume-photo-frame {
+  width: 82px;
+  height: 82px;
+  border: 2px solid var(--ed-hair);
+}

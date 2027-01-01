@@ -166,3 +166,65 @@ describe('page boundaries', () => {
     expect(pages[1][0].text).toBe('Engineer (continued)')
   })
 })
+describe('editorial layout template', () => {
+  it('preserves editorial layout style and shapes structured blocks for designed output', () => {
+    const ed = normalizeResume({
+      personal: {
+        fullName: 'Anthony Joshua T. Uy',
+        title: 'Full Stack Developer',
+        location: 'Davao City, Philippines',
+        email: 'sample@example.test',
+        phone: '+63 947 596 3451',
+        linkedin: 'https://www.linkedin.com/in/example/',
+        github: 'https://github.com/example',
+      },
+      standardLinks: ['linkedin', 'github'],
+      summary: '4+ years building payroll and ERP software.',
+      experience: [
+        {
+          title: 'Full Stack Developer',
+          company: 'Sparkle Star International Corporation',
+          location: 'Davao City, Philippines',
+          startDate: 'Aug 2023',
+          endDate: 'Present',
+          bullets: ['Cut payroll processing time.'],
+        },
+      ],
+      skillGroups: [{ label: 'Frontend', skills: ['React', 'TypeScript'] }],
+      educations: [
+        {
+          degree: 'BS in Information Technology',
+          institution: 'Ateneo de Davao University',
+          location: 'Davao City',
+          graduationYear: '2021',
+        },
+      ],
+      languages: ['English', 'Tagalog'],
+      layout: {
+        style: 'editorial',
+        order: ['summary', 'experience', 'skills', 'education', 'languages'],
+      },
+    })
+    expect(ed.layout.style).toBe('editorial')
+    const blocks = content(ed, true).main
+    expect(blocks.find((b) => b.kind === 'contact')?.links?.map((l) => l.label)).toEqual([
+      'Davao City, Philippines',
+      'sample@example.test',
+      '+63 947 596 3451',
+      'LinkedIn',
+      'GitHub',
+    ])
+    const headings = blocks.filter((b) => b.kind === 'heading').map((b) => b.text)
+    expect(headings).toEqual(['Experience', 'Technical skills', 'Education & languages'])
+    const role = blocks.find((b) => b.kind === 'role' && b.subkind !== 'education')
+    expect(role?.meta).toBe('Aug 2023 – Present')
+    const company = blocks.find((b) => b.subkind === 'company')
+    expect(company?.text).toBe('Sparkle Star International Corporation')
+    const skill = blocks.find((b) => b.kind === 'skills' && b.subkind !== 'language')
+    expect(skill?.label).toBe('Frontend')
+    expect(skill?.text).toBe('React, TypeScript')
+    const edu = blocks.find((b) => b.subkind === 'education')
+    expect(edu?.secondary).toBe('Ateneo de Davao University')
+    expect(edu?.meta).toBe('2021')
+  })
+})
